@@ -1,3 +1,36 @@
-# Life in Japan — Sakura Days
+# Life in Japan — Sakura Days: Spring Online
+Original browser language adventure. Perspective 3D environment with original transparent anime sprites and animated hero, animals and wandering residents. Keyboard, pointer or touch. Left/right drag turns both camera modes in the same direction. WASD/arrows, Shift run, Space jump, E talk. Settings adjust music, sound effects, TTS, camera sensitivity and translation; the character menu saves name and styles locally.
+## Online
+The published Cloudflare Worker uses D1 to synchronize room presence and text chat (polls ~1.6sec), stores temporary player/message data with TTL filtering, and implements per-session chat throttling. Same room name or invite URL to meet. Quick chat uses human-authored Japanese/Thai/English phrases. Free typing uses exact phrase lookup, supported browser Translator API, or MyMemory only with consent; service quota and availability apply. Browser Japanese speech synthesis is device-dependent; no microphone voice streaming. Select Voice on/off for chat.
+## Local
+Open client/index.html to explore offline (online features require published Worker). No imported game asset packages needed. D1 schema in drizzle/; build via node scripts/build.mjs, test via node scripts/test.mjs. Worker is bundled in dist/server/index.js.
+The current vocabulary collection contains 2,965 cards across N5–N3 practice categories; it is not an official exhaustive JLPT list.
 
-Original cozy Japanese language adventure. Source release is being prepared.
+## Final conversation edition
+Six NPCs, 100 conversations each (600 total, including original introductory scenes).
+Conversation questions are original authored templates with role-specific situations,
+Japanese readings and Thai/English translations. Everyday comprehension questions
+have one relevant answer; preference conversations accept all three options and
+influence the story ending. Progress is local to a browser, and every conversation
+can be replayed. Original 2,965 vocabulary cards and online room controls remain.
+
+## Vercel
+The checked-in `vercel.json` deploys the `client` directory as static files.
+`/api/*` is rewritten to the existing published Sakura Days backend, so shared
+rooms, position sync, quick chat and translation use the same D1 database from
+both URLs. This is a frontend deployment, not a database migration; keep the
+original Site running for online features. No sign-in or secret keys are needed.
+For local development serve `client/` through a static server; multiplayer
+requires the configured backend route.
+
+Audio: recorded word assets and browser Japanese voice where available. Source
+licenses for vocabulary and recordings are in `client/credits.html` and
+`client/audio-credits.json`. Thai vocabulary glosses are machine translated.
+
+## Final city edition
+18 ambient residents plus six conversation NPCs wander autonomously, stop and
+choose new destinations. NPCs use original alternating front/back/side sprites;
+12 animals include cats, Shiba dogs, rabbits, ducks and sparrows, with distinct
+movement poses. The town adds 19 illustrated props, flowers, lanterns and park
+details. This is a perspective 2.5D game (illustrated sprites, not skeletal 3D
+characters). Run `node scripts/test-world.mjs` for movement/content checks.
