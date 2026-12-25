@@ -1,4 +1,4 @@
-// Independent Vercel multiplayer backend; requires the project's Upstash REST environment variables.
+// Independent Vercel multiplayer backend; supports Redis Cloud REDIS_URL and Upstash REST environment variables.
 // No credentials are stored in this repository. Redis commands take constant, bounded inputs.
 const SCRIPT = `
 local room=KEYS[1]
@@ -69,11 +69,29 @@ const valid=s=>typeof s==='string'&&/^[0-9a-f-]{36}$/.test(s);
 const num=(v,a,b)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):0;
 const emote=s=>['wave','bow','cheer','heart','dance'].includes(s)?s:'';
 function respond(res,status,obj){res.setHeader('Cache-Control','no-store');return res.status(status).json(obj)}
+// Reuse a bounded Redis Cloud connection in warm Vercel functions.
+let cloudRedis;
+function cloudConnection(url) {
+ if(!cloudRedis||cloudRedis.status==='end') {
+  const Redis=require('ioredis');
+  cloudRedis=new Redis(url,{connectTimeout:5000,commandTimeout:7500,maxRetriesPerRequest:1,retryStrategy:times=>times<=1?150:null});
+  cloudRedis.on('error',()=>{}); // Never log credentials or the connection URL.
+ }
+ return cloudRedis;
+}
+async function evalStore(args,cloudUrl,url,token) {
+ if(cloudUrl) return await cloudConnection(cloudUrl).eval(...args.slice(1));
+ const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error('Redis unavailable');
+ const data=await r.json();if(data.error)throw Error('Redis error');
+ return data.result;
+}
 module.exports=async function handler(req,res){
  if(req.method!=='POST')return respond(res,405,{error:'POST required'});
  const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL;
  const token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;
- if(!url||!token)return respond(res,503,{error:'Online database not configured'});
+ const cloudUrl=process.env.REDIS_URL;
+ if(!cloudUrl&&(!url||!token))return respond(res,503,{error:'Online database not configured'});
  const a=String(req.query.action||'');
  if(!['join','sync','chat','translate','leave'].includes(a))return respond(res,404,{error:'Not found'});
  let b=req.body;
@@ -86,10 +104,8 @@ module.exports=async function handler(req,res){
  if(a==='translate'&&(!txt(b.text,140)||!['th','en','ja'].includes(b.source)||!['th','en','ja'].includes(b.target)))return respond(res,400,{error:'Invalid translation request'});
  try{
   const k='sakura:v1:{'+room+'}';
-  const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(['EVAL',SCRIPT,3,k+':players',k+':messages',k+':seq',a,JSON.stringify(data),Date.now()]),signal:AbortSignal.timeout(8000)});
-  if(!r.ok)throw Error('Redis unavailable');
-  const raw=await r.json();if(raw.error)throw Error('Redis error');
-  const out=JSON.parse(raw.result);if(!out.ok)return respond(res,out.status||400,{error:out.error});
+  const raw=await evalStore(['EVAL',SCRIPT,3,k+':players',k+':messages',k+':seq',a,JSON.stringify(data),Date.now()],cloudUrl,url,token);
+  const out=JSON.parse(raw);if(!out.ok)return respond(res,out.status||400,{error:out.error});
   if(a==='sync'){if(!Array.isArray(out.players))out.players=[];if(!Array.isArray(out.messages))out.messages=[]}
   if(a==='translate'){
    let q=txt(b.text,140);if(b.source===b.target)return respond(res,200,{translation:q});
@@ -99,5 +115,5 @@ module.exports=async function handler(req,res){
    return respond(res,200,{translation:txt(j.responseData.translatedText,220)});
   }
   return respond(res,200,out)
- }catch(e){console.error('Sakura multiplayer:',a,e.message);return respond(res,503,{error:'Online service unavailable'})}
+ }catch(e){console.error('Sakura multiplayer:',a,e?.name||'Error');return respond(res,503,{error:'Online service unavailable'})}
 };

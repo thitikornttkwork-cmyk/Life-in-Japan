@@ -18,8 +18,8 @@ can be replayed. Original 2,965 vocabulary cards and online room controls remain
 The checked-in `vercel.json` deploys the `client` directory as static files and
 `api/[action].js` as the independent multiplayer backend. The former external
 rewrite to the published Sites backend produced a Cloudflare 403, so it is no
-longer used by Vercel. To activate multiplayer, attach an Upstash Redis database
-to this project and redeploy with `UPSTASH_REDIS_REST_URL` and
+longer used by Vercel. To activate multiplayer, attach a Redis Cloud database to the project so Vercel supplies `REDIS_URL`,
+then redeploy. Upstash REST remains supported via `UPSTASH_REDIS_REST_URL` and
 `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` and `KV_REST_API_TOKEN`).
 Without those environment variables, the game remains playable offline; room
 joining reports that the database is not configured. Never commit credentials.

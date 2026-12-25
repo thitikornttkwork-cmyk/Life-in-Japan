@@ -2,6 +2,6 @@
   "version": 2,
   "framework": null,
   "buildCommand": null,
-  "installCommand": null,
+  "installCommand": "npm install --omit=dev --no-audit --no-fund",
   "outputDirectory": "client"
 }

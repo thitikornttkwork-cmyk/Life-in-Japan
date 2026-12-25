@@ -1,0 +1,8 @@
+{
+  "name": "life-in-japan-sakura-days",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "ioredis": "^5.8.2"
+  }
+}
