@@ -1,4 +1,17 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#173c39"><title>Life in Japan — Sakura Days</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#173c39"><title>Life in Japan — Sakura Days</title><link rel="stylesheet" href="style.css">
+<!-- mobile-input-guard:v1 -->
+<style id="mobile-input-guard">
+@media (any-pointer: coarse) {
+  html, body { overscroll-behavior: none; touch-action: manipulation; }
+  body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
+  button, [role="button"], a { touch-action: manipulation; }
+  #world, #pad, #pad *, .action-grid, .action-grid *, #run, #jump, #lookLeft, #lookRight { touch-action: none !important; -webkit-user-drag: none; }
+  img { -webkit-user-drag: none; }
+  input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable]:not([contenteditable="false"]) { font-size: max(16px, 1em) !important; }
+}
+</style>
+</head><body>
 <main id="game"><canvas id="world" aria-label="Interactive 3D Japanese town"></canvas>
 <header><div class="brand"><span class="flower">✿</span><div><b>Life in Japan</b><small>桜の日々 · Sakura Days</small></div></div><div class="tools"><button id="camera" title="Camera">3rd</button><button id="journal" title="Quest journal">✿ <span>Quests</span></button><button id="study" title="Study">▤ <span>Study</span></button><button id="wardrobe" title="Character">♙ <span>Character</span></button><button id="chatToggle" title="Chat">💬 <span>Chat</span></button><button id="audioToggle" title="Start music" aria-label="Start music">🔇</button><button id="settings" title="Settings">⚙</button></div></header>
 <aside id="quest"><small>QUEST · 町の物語</small><strong id="questTitle"></strong><span id="questDesc"></span><div class="meter"><i id="progress"></i></div><small id="questCount"></small></aside>
@@ -14,4 +27,30 @@
 <div class="overlay hidden" id="chatPanel"><section class="panel chat-panel"><div class="dialog-head"><div><small>オンライン · Online</small><h2>Town Chat</h2></div><button class="plain close" data-close="chatPanel">×</button></div><div class="room-row"><label>Room<input id="roomName" maxlength="30" placeholder="sakura" autocomplete="off"></label><button id="joinRoom">Join</button><span id="roomStatus"></span></div><div class="chat-controls"><button id="copyRoom">Copy invite</button><button id="chatMute">Voice on</button><button id="chatClear">Clear view</button></div><div id="chatLog" role="log" aria-live="polite"></div><div class="quick-title">Quick chat · 定型文</div><div id="quickChats"></div><form id="chatForm"><select id="chatLang" aria-label="Source language"><option value="th">ไทย</option><option value="en">EN</option><option value="ja">日本語</option></select><input id="chatInput" maxlength="140" placeholder="Type a message…" autocomplete="off"><button id="sendChat" type="submit" class="primary">Send</button></form><label class="toggle small"><input type="checkbox" id="agreeTranslate"> Free-text translation: text may be sent to MyMemory if on-device translation is unavailable. Do not share personal information in chat.</label><p id="chatStatus" class="note"></p></section></div>
 <div class="overlay hidden" id="emotePanel"><section class="panel emote-panel"><div class="dialog-head"><div><small>エモート</small><h2>Emotes</h2></div><button class="plain close" data-close="emotePanel">×</button></div><div id="emoteChoices" class="emote-choices"></div></section></div>
 <audio id="music" src="assets/music.mp3" loop preload="metadata"></audio>
-</main><script src="full-vocab.js"></script><script src="data.js"></script><script src="dialogues.js"></script><script src="world.js"></script><script src="game.js"></script><script src="social.js"></script></body></html>
+</main><script src="full-vocab.js"></script><script src="data.js"></script><script src="dialogues.js"></script><script src="world.js"></script><script src="game.js"></script><script src="social.js"></script>
+<script id="mobile-input-events">
+(() => {
+  const coarse = matchMedia('(any-pointer: coarse)');
+  const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  const protectedSurface = "#world, #pad, #pad *, .action-grid, .action-grid *, #run, #jump, #lookLeft, #lookRight, button, [role='button']";
+  const closest = (target, selector) => target instanceof Element ? target.closest(selector) : null;
+  const protectedTouches = new Set();
+  function blockNativeMenu(event) { if (coarse.matches && !closest(event.target, editable)) event.preventDefault(); }
+  for (const type of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(type, blockNativeMenu, {capture:true, passive:false});
+  document.addEventListener('touchstart', event => {
+    for (const touch of event.changedTouches) if (!closest(touch.target, editable) && closest(touch.target, protectedSurface)) protectedTouches.add(touch.identifier);
+  }, {capture:true, passive:false});
+  document.addEventListener('touchmove', event => {
+    if (event.touches.length > 1 && protectedTouches.size && event.cancelable) event.preventDefault();
+  }, {capture:true, passive:false});
+  for (const type of ['touchend','touchcancel']) document.addEventListener(type, event => {
+    for (const touch of event.changedTouches) protectedTouches.delete(touch.identifier);
+  }, {capture:true, passive:true});
+  for (const type of ['gesturestart','gesturechange','gestureend']) document.addEventListener(type, event => {
+    if (coarse.matches && !closest(event.target,editable) && (protectedTouches.size || closest(event.target,protectedSurface)) && event.cancelable) event.preventDefault();
+  }, {capture:true, passive:false});
+  window.addEventListener('blur', () => protectedTouches.clear());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) protectedTouches.clear(); });
+})();
+</script>
+</body></html>
