@@ -100,5 +100,5 @@ function playFX(key){if(!audioUnlocked||!prefs.fx)return;let a=fxBank.get(key);i
 function refreshAudioSettings(){$("musicVolume").value=prefs.music;$("fxVolume").value=prefs.fx;$("sensitivity").value=prefs.sensitivity;$("invertLook").checked=prefs.invertLook;$("chatVoice").checked=prefs.chatVoice}
 $("musicVolume").oninput=e=>{prefs.music=+e.target.value;music.volume=prefs.music;if(prefs.music===0)music.pause();else unlockAudio();persist();musicButton()};$("fxVolume").oninput=e=>{prefs.fx=+e.target.value;persist()};$("sensitivity").oninput=e=>{prefs.sensitivity=+e.target.value;persist()};$("invertLook").onchange=e=>{prefs.invertLook=e.target.checked;persist()};$("chatVoice").onchange=e=>{prefs.chatVoice=e.target.checked;persist()};
 refreshAudioSettings();setInterval(()=>{if(G.walking&&!G.paused&&G.height<.02)playFX("step")},480);setOnline(false);$("roomName").value=room;
-setInterval(()=>{if(joined)sync();else if(!connecting&&prefs.lang)join(room)},1600);
+let lastRetry=0;setInterval(()=>{if(joined)sync();else if(!connecting&&prefs.lang&&Date.now()-lastRetry>12000){lastRetry=Date.now();join(room)}},2600);
 if(prefs.lang)join(room);window.addEventListener("pagehide",()=>{try{navigator.sendBeacon("/api/leave",new Blob([JSON.stringify(state())],{type:"application/json"}))}catch{}});

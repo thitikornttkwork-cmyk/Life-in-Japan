@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const handler=require('../api/[action].js');
+const id='a'.repeat(36),token='b'.repeat(36);
+const call=async (action,body,method='POST')=>{let status,data;const res={setHeader(){},status(n){status=n;return this},json(x){data=x;return this}};await handler({method,query:{action},body},res);return {status,data}};
+delete process.env.UPSTASH_REDIS_REST_URL;delete process.env.UPSTASH_REDIS_REST_TOKEN;delete process.env.KV_REST_API_URL;delete process.env.KV_REST_API_TOKEN;
+assert.equal((await call('join',{id,token})).status,503);
+process.env.UPSTASH_REDIS_REST_URL='https://redis.example.invalid';process.env.UPSTASH_REDIS_REST_TOKEN='test-only';
+assert.equal((await call('join',{},'GET')).status,405);assert.equal((await call('join',{})).status,400);
+globalThis.fetch=async (_url,options)=>{let cmd=JSON.parse(options.body);assert.equal(cmd[0],'EVAL');const b=JSON.parse(cmd[7]);assert.equal(b.id,id);return new Response(JSON.stringify({result:JSON.stringify(cmd[6]==='sync'?{ok:true,players:{},messages:{},room:'sakura'}:{ok:true,room:'sakura'})}))};
+assert.equal((await call('join',{id,token})).status,200);
+assert.deepEqual((await call('sync',{id,token})).data.players,[]);
+console.log('PASS: Vercel API request validation, configuration and Redis response interface (mocked)');

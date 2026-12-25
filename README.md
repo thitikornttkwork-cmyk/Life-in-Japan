@@ -15,13 +15,17 @@ influence the story ending. Progress is local to a browser, and every conversati
 can be replayed. Original 2,965 vocabulary cards and online room controls remain.
 
 ## Vercel
-The checked-in `vercel.json` deploys the `client` directory as static files.
-`/api/*` is rewritten to the existing published Sakura Days backend, so shared
-rooms, position sync, quick chat and translation use the same D1 database from
-both URLs. This is a frontend deployment, not a database migration; keep the
-original Site running for online features. No sign-in or secret keys are needed.
-For local development serve `client/` through a static server; multiplayer
-requires the configured backend route.
+The checked-in `vercel.json` deploys the `client` directory as static files and
+`api/[action].js` as the independent multiplayer backend. The former external
+rewrite to the published Sites backend produced a Cloudflare 403, so it is no
+longer used by Vercel. To activate multiplayer, attach an Upstash Redis database
+to this project and redeploy with `UPSTASH_REDIS_REST_URL` and
+`UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` and `KV_REST_API_TOKEN`).
+Without those environment variables, the game remains playable offline; room
+joining reports that the database is not configured. Never commit credentials.
+The original Site Worker and its D1 schema remain available separately.
+`node scripts/test-vercel-api.mjs` tests the API interface with a mock Redis response;
+a live Redis installation still needs end-to-end testing.
 
 Audio: recorded word assets and browser Japanese voice where available. Source
 licenses for vocabulary and recordings are in `client/credits.html` and

@@ -3,8 +3,5 @@
   "framework": null,
   "buildCommand": null,
   "installCommand": null,
-  "outputDirectory": "client",
-  "rewrites": [
-    { "source": "/api/:path*", "destination": "https://life-in-japan-sakura-days.enjoyablefoxglove4096.chatgpt.site/api/:path*" }
-  ]
+  "outputDirectory": "client"
 }
