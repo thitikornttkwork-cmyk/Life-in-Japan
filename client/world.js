@@ -22,8 +22,8 @@ const characterImages=[],natureImages=[],animImages=[];
 function loadSprite(file){let img=new Image();img.src="assets/"+file+".webp";return img}
 for(let i=0;i<8;i++){characterImages.push(loadSprite("person-"+i));animImages.push(loadSprite("anim-"+i))}
 for(let i=0;i<6;i++)natureImages.push(loadSprite("nature-"+i))
-const themeRoot="https://thai-language-world.vercel.app/adventures/theme/",themePic=(n)=>{let i=new Image();i.src=themeRoot+n+".webp";return i},heroMotion=Array.from({length:2},(_,a)=>Array.from({length:8},(_,f)=>themePic("ja-hero-"+a+"-"+f))),beastMotion=Array.from({length:4},(_,a)=>Array.from({length:2},(_,f)=>themePic("fr-beast-"+a+"-"+f)));
-const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("ja-roster");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;countryRoster[i][j]=c}};
+const themeRoot="https://thai-language-world.vercel.app/adventures/theme/",themePic=(n)=>{let i=new Image();i.src=themeRoot+n+".webp";return i},heroMotion=Array.from({length:2},(_,a)=>Array.from({length:8},(_,f)=>themePic("ja-hero-"+a+"-"+f))),beastMotion=Array.from({length:4},()=>Array(2));const jaBeastSheet=themePic("ja-beast-atlas");jaBeastSheet.onload=()=>{let w=jaBeastSheet.naturalWidth/4,h=jaBeastSheet.naturalHeight/2;for(let i=0;i<4;i++)for(let j=0;j<2;j++){let c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(jaBeastSheet,(i%2*2+j)*w,Math.floor(i/2)*h,w,h,0,0,w,h);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;beastMotion[i][j]=c}};
+const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("ja-roster-v2");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;countryRoster[i][j]=c}};
  const npcMotion=Array.from({length:4},(_,a)=>Array.from({length:6},(_,f)=>loadSprite("walk-"+a+"-"+f)));
 const animalMotion=Array.from({length:5},(_,a)=>Array.from({length:4},(_,f)=>loadSprite("pet-"+a+"-"+f)));
 const decorImages=Array.from({length:9},(_,i)=>loadSprite("decor-"+i));
@@ -187,7 +187,7 @@ function drawActor(o){
 // Autonomous residents choose collision-free destinations, pause, and turn toward their next waypoint.
 const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:2+i%4,outfit:0,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
 const petDefs=[
- [0,-2,3,.44],[1,2,14,.56],[0,3,28,.43],[1,-2,44,.55],[2,2,39,.38],[2,-2,46,.40],[3,8.5,41,.38],[3,9.2,47,.37],[4,-2,8,.24],[4,2,37,.24],[4,4,49,.24],[0,-2,55,.43]
+ [0,-2,3,.44],[1,2,14,.56],[0,3,28,.43],[1,-2,44,.55],[2,2,39,.38],[2,-2,46,.40],[3,8.5,41,.38],[3,9.2,47,.37],[4,-2,8,.24],[4,2,37,.24],[4,4,49,.24],[0,-2,55,.43],[5,-2,20,.65],[5,2,48,.68]
 ];
 const pets=petDefs.map(([type,x,z,h],i)=>({type,x,z,h,homeX:x,homeZ:z,seed:80+i,speed:type===4?1.15:.38+rnd(79+i)*.52,face:rnd(i)*6.28,moving:false,stride:0,wait:rnd(i+91)*2,kind:"animal"}));
 for(const [i,n] of NPC.entries()){n.homeX=n.x;n.homeZ=n.z;n.avatar=[3,3,2,5,3,4][i]??2;n.seed=170+i;n.speed=.60+rnd(i*21)*.23;n.face=0;n.moving=false;n.stride=0;n.wait=1+rnd(i+413)*2;n.kind="quest"}
@@ -222,12 +222,12 @@ function turnToward(a,target,dt){let delta=Math.atan2(Math.sin(target-a.face),Ma
  turnToward(a,Math.atan2(dx,dz),dt);a.x=nx;a.z=nz;a.moving=true;a.stride+=step*(a.kind==="animal"?5.3:5.7);
 }
 function moveTown(dt){for(const w of residents)advanceWander(w,dt);for(const p of pets)advanceWander(p,dt)}
-function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],step=Math.floor(p.stride)%2,idx=p.moving?1+step:(dir===1?3:0);let img=row?.[idx];if(!ready(img))img=natureImages[p.type===1?4:p.type===4?5:3];let mirror=p.moving&&dir===2;let y=p.type===2&&p.moving?Math.abs(Math.sin(p.stride*Math.PI*.5))*.13:p.type===4&&p.moving?.13:0;
+function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],step=Math.floor(p.stride)%2,idx=p.moving?1+step:(dir===1?3:0);let img=p.type===5?beastMotion[1]?.[step]:row?.[idx];if(!ready(img))img=natureImages[p.type===1?4:p.type===4?5:3];let mirror=p.moving&&dir===2;let y=p.type===2&&p.moving?Math.abs(Math.sin(p.stride*Math.PI*.5))*.13:p.type===4&&p.moving?.13:0;
  let shadow=project([p.x,.025,p.z],C);if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(2,C.f*p.h*.22/shadow[2]),opacity:.22});pushSprite(list,C,{...p,img,mirror,kind:"pet",height:y})
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function label(s,p,active=false,online=false){ctx.save();ctx.font=(active?"bold ":"")+"13px system-ui";ctx.textAlign="center";const w=Math.min(W-10,ctx.measureText(s).width+20);roundRect(p[0]-w/2,p[1]-21,w,25,8);ctx.fillStyle=online?"#395f9cdd":active?"#f2d0d4":"#254940dd";ctx.fill();ctx.fillStyle=active?"#314e42":"#fff9e9";ctx.fillText(s,p[0],p[1]-4);ctx.restore()}
-const themeMounts=[{x:1.7,z:4,type:1,h:1.40,name:"旅の羊 · Sheep"}],themeMonsters=[{x:0,z:17,type:3,name:"森の精霊 · Forest spirit",hp:100},{x:1.5,z:40,type:3,name:"花の妖精 · Blossom spirit",hp:100}];
+const themeMounts=[{x:1.7,z:4,type:0,h:1.52,name:"馬 · Pony"}],themeMonsters=[{x:0,z:17,type:2,name:"九尾の狐 · Kitsune",hp:100},{x:1.5,z:40,type:3,name:"雲の精霊 · Cloud spirit",hp:100}];
  let battleWins=Number(localStorage.getItem("lw-battle-ja")||0),activeMount=null,health=100;
  function themeRide(){if(G.paused)return;if(activeMount){activeMount.x=G.x;activeMount.z=G.z;activeMount=null;notify("ลงจากพาหนะ");return}let m=themeMounts.find(m=>Math.hypot(G.x-m.x,G.z-m.z)<3.3);if(m){activeMount=m;notify(m.name)}else notify("เข้าใกล้พาหนะก่อน")}
  function themeHit(i){let m=themeMonsters.filter(m=>m.hp>0&&Math.hypot(G.x-m.x,G.z-m.z)<4.3).sort((a,b)=>Math.hypot(G.x-a.x,G.z-a.z)-Math.hypot(G.x-b.x,G.z-b.z))[0];if(!m)return false;m.hp=Math.max(0,m.hp-[25,20,35,15][i]);m.anger=performance.now()+4000;if(!m.hp){m.respawn=performance.now()+15000;battleWins++;localStorage.setItem("lw-battle-ja",battleWins);notify("✦ "+m.name+" · ชนะแล้ว "+battleWins+" ครั้ง")}else notify(m.name+" · "+m.hp+" HP");return true}
