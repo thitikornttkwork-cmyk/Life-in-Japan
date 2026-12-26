@@ -122,10 +122,11 @@ function actor(list,flat,C,o){
 }
 // Original artwork is rendered as an articulated 2D cutout; the gait drives
 // each foot independently, rather than sliding an unanimated billboard.
+const cleanHeroBounds={"en-hero-0-7.webp":160,"ja-hero-0-3.webp":209,"en-hero-1-7.webp":184,"ja-hero-1-3.webp":203,"fr-hero-0-7.webp":205,"ja-hero-0-4.webp":198,"ja-hero-0-5.webp":198,"fr-hero-1-1.webp":207,"ja-hero-1-0.webp":205,"ja-hero-1-1.webp":204,"en-hero-0-5.webp":202,"ja-hero-0-0.webp":210,"en-hero-0-4.webp":202,"ja-hero-0-7.webp":161,"en-hero-1-3.webp":202,"ja-hero-0-6.webp":192,"en-hero-0-6.webp":202};
 function paintHeroMotion(c,img,w,h,opts={}){
  const {moving=false,running=false,dir="down",emote="",clock=0,air=false,stride=null}=opts;
  const side=dir==="left"||dir==="right",walking=moving&&!air&&!emote;
- const beat=clock*2*Math.PI,iw=img.naturalWidth,ih=img.naturalHeight;
+ const beat=clock*2*Math.PI,iw=img.naturalWidth,originalH=img.naturalHeight,ih=cleanHeroBounds[(img.src||"").split("/").pop()?.split("?")[0]]||originalH;h*=ih/originalH;
  c.save();
  if(!walking){
    // A pose sprite is already articulated by the artist. Never split its legs.
@@ -136,7 +137,7 @@ function paintHeroMotion(c,img,w,h,opts={}){
    else if(emote==="stretch")c.scale(.99+.02*Math.sin(beat),1.03+.025*Math.sin(beat));
    else if(emote==="cast")c.transform(1,0,.035*Math.sin(beat*3),1,0,0);
    else if(!air&&!emote)c.scale(1,1+Math.sin(beat*.5)*.008);
-   c.drawImage(img,-w/2,-h,w,h);c.restore();return;
+   c.drawImage(img,0,0,iw,ih,-w/2,-h,w,h);c.restore();return;
  }
  // Four-phase walk: contact A, passing, contact B, passing.
  // Continuous row deformation keeps the hip, knees and shoes part of one silhouette.
